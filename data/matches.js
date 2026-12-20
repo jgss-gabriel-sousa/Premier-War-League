@@ -575,4 +575,43 @@ export const matches = [
             },
         ],
     },
+    {
+        date: "2026-12-19",
+        img: "19-12-2026",
+        victory: "W.O.",
+        location: "Casa de Bilu",
+        ranking: [
+            {
+                players: [{ name: "Bilu", color: "Amarelas" }],
+                territories: 14,
+                troops: 20,
+                winner: true,
+            },
+            {
+                players: [{ name: "Mateus", color: "Brancas" }],
+                territories: 6,
+                troops: 10,
+            },
+            {
+                players: [{ name: "Lívia", color: "Vermelhas" }],
+                territories: 6,
+                troops: 8,
+            },
+            {
+                players: [{ name: "Lara", color: "Azuis" }],
+                territories: 6,
+                troops: 6,
+            },
+            {
+                players: [{ name: "Divinha", color: "Verdes" }],
+                territories: 5,
+                troops: 8,
+            },
+            {
+                players: [{ name: "Aninha", color: "Pretas" }],
+                territories: 5,
+                troops: 7,
+            },
+        ],
+    },
 ];
