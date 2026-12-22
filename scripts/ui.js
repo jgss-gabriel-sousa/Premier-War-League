@@ -22,6 +22,23 @@ export function renderArmyColorBadge(colorName) {
     return `<span class="color-badge"><span class="color-dot" style="background:${color.hex};border-color:${color.border}" aria-hidden="true"></span>${escapeHtml(colorName)}</span>`;
 }
 
+export function formatEloDelta(delta, isPlacement = false, avgOpponentElo = null) {
+    if (isPlacement) {
+        const title =
+            avgOpponentElo !== null
+                ? `Elo inicial definido na estreia (média dos oponentes: ${avgOpponentElo})`
+                : "Elo inicial definido na estreia";
+        return `<span class="elo-delta elo-delta--init" title="${escapeHtml(title)}">estreia</span>`;
+    }
+    if (delta > 0) {
+        return `<span class="elo-delta elo-delta--pos">+${delta}</span>`;
+    }
+    if (delta < 0) {
+        return `<span class="elo-delta elo-delta--neg">${delta}</span>`;
+    }
+    return `<span class="elo-delta elo-delta--neutral">0</span>`;
+}
+
 export function renderFormBadges(recentForm = []) {
     const lastFive = recentForm.slice(-5);
     if (lastFive.length === 0) return `<span class="muted">—</span>`;

@@ -1,3 +1,4 @@
+import { BASE_ELO } from "./elo.js";
 import { escapeHtml } from "./ui.js";
 
 const LINE_COLORS = [
@@ -13,51 +14,73 @@ const LINE_COLORS = [
 ];
 
 /**
- * Renderiza um gráfico SVG interativo da evolução do aproveitamento (%) ao longo das partidas.
+ * Renderiza um gráfico SVG interativo da evolução do Elo ao longo das partidas.
  */
 export function renderEvolutionChart(container, rankingHistory, currentRanking) {
     if (!container) return;
 
-    const qualifiedPlayers = Object.values(currentRanking)
-        .filter(p => p.qualified)
-        .sort((a, b) => a.position - b.position);
+    const rankedPlayers = Object.values(currentRanking).sort((a, b) => a.position - b.position);
 
-    if (rankingHistory.length < 2 || qualifiedPlayers.length === 0) {
+    if (rankingHistory.length < 2 || rankedPlayers.length === 0) {
         container.innerHTML = `
             <div class="chart-empty">
-                <p>Jogue pelo menos 2 partidas na temporada selecionada para visualizar a evolução do aproveitamento.</p>
+                <p>Jogue pelo menos 2 partidas na temporada selecionada para visualizar a evolução do Elo.</p>
             </div>
         `;
         return;
     }
 
-    const activePlayers = new Set(qualifiedPlayers.slice(0, 6).map(p => p.name));
+    const activePlayers = new Set(rankedPlayers.slice(0, 6).map(p => p.name));
     const colorMap = new Map();
-    qualifiedPlayers.forEach((p, idx) => {
+    rankedPlayers.forEach((p, idx) => {
         colorMap.set(p.name, LINE_COLORS[idx % LINE_COLORS.length]);
     });
+
+    const allValues = [];
+    for (const snap of rankingHistory) {
+        for (const player of rankedPlayers) {
+            const entry = snap.rank[player.name];
+            if (entry && entry.matches > 0 && Number.isFinite(entry.roundedElo)) {
+                allValues.push(entry.roundedElo);
+            }
+        }
+    }
+
+    const rawMin = allValues.length > 0 ? Math.min(...allValues) : BASE_ELO - 50;
+    const rawMax = allValues.length > 0 ? Math.max(...allValues) : BASE_ELO + 50;
+    let minY = Math.floor((rawMin - 15) / 25) * 25;
+    let maxY = Math.ceil((rawMax + 15) / 25) * 25;
+    while (maxY - minY < 100) {
+        minY -= 25;
+        maxY += 25;
+    }
 
     function draw() {
         const width = 760;
         const height = 280;
-        const pad = { top: 20, right: 24, bottom: 44, left: 44 };
+        const pad = { top: 20, right: 24, bottom: 44, left: 50 };
         const plotW = width - pad.left - pad.right;
         const plotH = height - pad.top - pad.bottom;
 
         const xCount = rankingHistory.length;
         const xScale = idx => pad.left + (xCount > 1 ? (idx / (xCount - 1)) * plotW : plotW / 2);
-        const yScale = pct => pad.top + plotH - (Math.max(0, Math.min(100, pct)) / 100) * plotH;
+        const yScale = elo => pad.top + plotH - ((elo - minY) / (maxY - minY)) * plotH;
 
-        const yTicks = [0, 25, 50, 75, 100];
+        const yTicks = [0, 1, 2, 3, 4].map(i => Math.round(minY + (i * (maxY - minY)) / 4));
         const gridLines = yTicks
             .map(tick => {
                 const y = yScale(tick);
                 return `
                     <line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" class="chart-grid" />
-                    <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" class="chart-axis-label">${tick}%</text>
+                    <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" class="chart-axis-label">${tick}</text>
                 `;
             })
             .join("");
+
+        const baselineSvg =
+            BASE_ELO >= minY && BASE_ELO <= maxY
+                ? `<line x1="${pad.left}" y1="${yScale(BASE_ELO)}" x2="${width - pad.right}" y2="${yScale(BASE_ELO)}" class="chart-baseline" />`
+                : "";
 
         const xLabelStep = Math.max(1, Math.ceil(xCount / 5));
         let lastLabelX = -Infinity;
@@ -75,7 +98,7 @@ export function renderEvolutionChart(container, rankingHistory, currentRanking) 
             })
             .join("");
 
-        const seriesSvg = qualifiedPlayers
+        const seriesSvg = rankedPlayers
             .filter(p => activePlayers.has(p.name))
             .map(player => {
                 const color = colorMap.get(player.name);
@@ -86,8 +109,8 @@ export function renderEvolutionChart(container, rankingHistory, currentRanking) 
                     if (entry && entry.matches > 0) {
                         points.push({
                             x: xScale(idx),
-                            y: yScale(entry.roundedPercentage),
-                            pct: entry.roundedPercentage,
+                            y: yScale(entry.roundedElo),
+                            elo: entry.roundedElo,
                             pos: entry.position,
                             date: snap.displayDate,
                         });
@@ -104,7 +127,7 @@ export function renderEvolutionChart(container, rankingHistory, currentRanking) 
                     .map(
                         pt => `
                         <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4" fill="${color}" class="chart-dot">
-                            <title>${escapeHtml(player.name)} • ${pt.date}: ${pt.pct}% (${pt.pos}º lugar)</title>
+                            <title>${escapeHtml(player.name)} • ${pt.date}: ${pt.elo} Elo (${pt.pos}º lugar)</title>
                         </circle>`
                     )
                     .join("");
@@ -116,7 +139,7 @@ export function renderEvolutionChart(container, rankingHistory, currentRanking) 
             })
             .join("");
 
-        const chipsHtml = qualifiedPlayers
+        const chipsHtml = rankedPlayers
             .map(player => {
                 const color = colorMap.get(player.name);
                 const isActive = activePlayers.has(player.name);
@@ -138,8 +161,9 @@ export function renderEvolutionChart(container, rankingHistory, currentRanking) 
                 ${chipsHtml}
             </div>
             <div class="chart-svg-wrap">
-                <svg viewBox="0 0 ${width} ${height}" class="chart-svg" role="img" aria-label="Gráfico de evolução do aproveitamento dos jogadores">
+                <svg viewBox="0 0 ${width} ${height}" class="chart-svg" role="img" aria-label="Gráfico de evolução do Elo dos jogadores">
                     ${gridLines}
+                    ${baselineSvg}
                     ${xLabels}
                     ${seriesSvg}
                 </svg>

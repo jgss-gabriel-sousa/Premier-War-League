@@ -1,5 +1,5 @@
 import { getFallbackAvatarDataUri, getPlayerPhotos } from "../data/players.js";
-import { escapeHtml, openModal, renderArmyColorBadge, renderFormBadges } from "./ui.js";
+import { escapeHtml, formatEloDelta, openModal, renderArmyColorBadge, renderFormBadges } from "./ui.js";
 
 function computeFavoriteColor(colorsHistory) {
     if (!colorsHistory || colorsHistory.length === 0) return { colors: [], count: 0 };
@@ -94,7 +94,7 @@ function renderMatchHistory(matchLog) {
                             <th>Data</th>
                             <th>Pos</th>
                             <th>Cor</th>
-                            <th>Pts</th>
+                            <th>Elo</th>
                             <th>Territ.</th>
                             <th>Tropas</th>
                         </tr>
@@ -107,7 +107,7 @@ function renderMatchHistory(matchLog) {
                                     <td>${escapeHtml(m.date)}</td>
                                     <td><strong>${m.position}º</strong></td>
                                     <td>${renderArmyColorBadge(m.color)}</td>
-                                    <td>${m.points}/${m.maxPoints}</td>
+                                    <td class="elo-history-cell"><strong>${m.roundedAfter}</strong> ${formatEloDelta(m.roundedDelta, m.isPlacement, m.avgOpponentElo)}</td>
                                     <td>${m.territories}</td>
                                     <td>${m.troops}</td>
                                 </tr>
@@ -189,11 +189,7 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
                 <div class="profile-summary">
                     <div class="profile-badges">
                         <span class="pill pill-purple">${player.position}º no Ranking</span>
-                        ${
-                            player.qualified
-                                ? `<span class="pill pill-accent">${player.roundedPercentage}% de aproveitamento</span>`
-                                : `<span class="pill pill-muted">Em qualificação (${player.matches}/3 partidas)</span>`
-                        }
+                        <span class="pill pill-accent">${player.roundedElo} Elo</span>
                     </div>
                     <div class="profile-form-row">
                         <span class="muted">Forma recente:</span>
@@ -204,9 +200,9 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
 
             <div class="stats-grid">
                 <div class="stat-card">
-                    <span class="stat-label">Pontos Obtidos</span>
-                    <strong class="stat-value">${player.pts} / ${player.maxPts}</strong>
-                    <span class="stat-sub">${player.roundedPercentage}% aproveitamento</span>
+                    <span class="stat-label">Rating Elo</span>
+                    <strong class="stat-value">${player.roundedElo}</strong>
+                    <span class="stat-sub">Pico: ${player.peakElo} • Estreia: ${player.initialElo}</span>
                 </div>
                 <div class="stat-card">
                     <span class="stat-label">Posição Média</span>

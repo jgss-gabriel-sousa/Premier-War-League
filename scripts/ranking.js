@@ -1,17 +1,20 @@
 import { BANNED_PLAYERS } from "../data/players.js";
-import { MIN_MATCHES_TO_QUALIFY, orderRanking } from "./orderRanking.js";
-import { pointsFunc } from "./pointsFunc.js";
+import { orderRanking } from "./orderRanking.js";
+import { BASE_ELO, calculateMatchElo } from "./elo.js";
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 
 function createBasePlayer(name) {
     return {
         name,
-        pts: 0,
-        maxPts: 0,
-        pointsPercentage: 0,
-        roundedPercentage: 0,
-        qualified: false,
+        elo: BASE_ELO,
+        roundedElo: BASE_ELO,
+        initialElo: null,
+        peakElo: -Infinity,
+        lowestElo: Infinity,
+        lastDelta: 0,
+        lastMatchIsPlacement: false,
+        lastAvgOpponentElo: BASE_ELO,
         victories: 0,
         podiums: 0,
         matches: 0,
@@ -35,11 +38,8 @@ function snapshotForHistory(ranking) {
     for (const [name, p] of Object.entries(ranking)) {
         snap[name] = {
             name: p.name,
-            pts: p.pts,
-            maxPts: p.maxPts,
-            pointsPercentage: p.pointsPercentage,
-            roundedPercentage: p.roundedPercentage,
-            qualified: p.qualified,
+            elo: p.elo,
+            roundedElo: p.roundedElo,
             victories: p.victories,
             podiums: p.podiums,
             matches: p.matches,
@@ -61,9 +61,8 @@ function computeLeaderTime(rankingHistory, nowTimestamp = Date.now()) {
             }
         }
 
-        const ordered = orderRanking(snapshot.rank, { minMatches: MIN_MATCHES_TO_QUALIFY });
-        const qualifiedPlayers = Object.values(ordered).filter(p => p.qualified);
-        const pool = qualifiedPlayers.length > 0 ? qualifiedPlayers : Object.values(ordered);
+        const ordered = orderRanking(snapshot.rank);
+        const pool = Object.values(ordered);
         const topPosition = pool.length > 0 ? Math.min(...pool.map(p => p.position)) : null;
 
         currentLeaders = topPosition !== null
@@ -89,14 +88,16 @@ function computeLeaderTime(rankingHistory, nowTimestamp = Date.now()) {
 }
 
 /**
- * Calcula o ranking geral e o histórico de evolução.
+ * Calcula o ranking geral (ou da temporada) por Elo e o histórico de evolução.
  * @param {Array} processedMatches
  * @param {{ season?: string, nowTimestamp?: number }} options
  */
 export function computeRanking(processedMatches, { season = "all", nowTimestamp = Date.now() } = {}) {
     const ranking = {};
     const rankingHistory = [];
-    const minMatches = season === "all" ? MIN_MATCHES_TO_QUALIFY : 1;
+    const matchEloById = {};
+    const allRatings = {};
+    const allMatchCounts = {};
 
     const filteredMatches = processedMatches.filter(match => {
         if (season !== "all" && match.season !== season) return false;
@@ -105,10 +106,20 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
 
     for (const match of filteredMatches) {
         const entryPointsMap = new Map();
+        const matchElo = calculateMatchElo(match.ranking, allRatings, allMatchCounts);
+
+        // Atualiza ratings internos de todos os jogadores (incluindo BANNED_PLAYERS)
+        // para preservar médias de equipe e força dos oponentes sem expô-los na UI.
+        matchEloById[match.id] = {};
+        for (const [name, info] of Object.entries(matchElo)) {
+            allRatings[name] = info.eloAfter;
+            allMatchCounts[name] = (allMatchCounts[name] ?? 0) + 1;
+            if (!BANNED_PLAYERS.includes(name)) {
+                matchEloById[match.id][name] = info;
+            }
+        }
 
         for (const entry of match.ranking) {
-            const gainedPts = pointsFunc(entry.position, match.numberOfPlayers, match.inTeamType);
-            const maxMatchPts = pointsFunc(1, match.numberOfPlayers, match.inTeamType);
             const isWin = entry.position === 1;
             const isPodium = entry.position <= 3 && !match.inTeam && match.ranking.length >= 3;
 
@@ -120,12 +131,19 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
                 }
 
                 const player = ranking[pInfo.name];
-                player.pts += gainedPts;
-                player.maxPts += maxMatchPts;
-                player.pointsPercentage = player.maxPts > 0 ? (player.pts / player.maxPts) * 100 : 0;
-                player.roundedPercentage = Math.round(player.pointsPercentage);
+                const eloInfo = matchElo[pInfo.name];
+
+                player.elo = eloInfo.eloAfter;
+                player.roundedElo = eloInfo.roundedAfter;
+                if (player.initialElo === null) {
+                    player.initialElo = eloInfo.roundedAfter;
+                }
+                player.peakElo = Math.max(player.peakElo, eloInfo.roundedAfter);
+                player.lowestElo = Math.min(player.lowestElo, eloInfo.roundedAfter);
+                player.lastDelta = eloInfo.roundedDelta;
+                player.lastMatchIsPlacement = eloInfo.isPlacement;
+                player.lastAvgOpponentElo = Math.round(eloInfo.avgOpponentElo);
                 player.matches += 1;
-                player.qualified = player.matches >= minMatches;
                 player.positionsHistory.push(entry.position);
                 player.colorsHistory.push(pInfo.color);
                 player.totalTerritories += entry.territories;
@@ -153,8 +171,13 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
                     title: match.title,
                     date: match.displayDate,
                     position: entry.position,
-                    points: gainedPts,
-                    maxPoints: maxMatchPts,
+                    eloBefore: eloInfo.eloBefore,
+                    eloAfter: eloInfo.eloAfter,
+                    roundedBefore: eloInfo.roundedBefore,
+                    roundedAfter: eloInfo.roundedAfter,
+                    roundedDelta: eloInfo.roundedDelta,
+                    isPlacement: eloInfo.isPlacement,
+                    avgOpponentElo: Math.round(eloInfo.avgOpponentElo),
                     color: pInfo.color,
                     territories: entry.territories,
                     troops: Math.round(entry.troops),
@@ -208,7 +231,7 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
         }
 
         const snapRank = snapshotForHistory(ranking);
-        const orderedSnap = orderRanking(snapRank, { minMatches });
+        const orderedSnap = orderRanking(snapRank);
 
         rankingHistory.push({
             matchId: match.id,
@@ -230,11 +253,12 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
         }
     }
 
-    const orderedRanking = orderRanking(ranking, { minMatches });
+    const orderedRanking = orderRanking(ranking);
 
     return {
         ranking: orderedRanking,
         rankingHistory,
         matchCount: filteredMatches.length,
+        matchEloById,
     };
 }

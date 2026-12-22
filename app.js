@@ -13,6 +13,7 @@ const state = {
     sortBy: "position",
     sortDir: "asc",
     currentRanking: {},
+    matchEloById: {},
 };
 
 const elements = {
@@ -60,7 +61,7 @@ function renderTable(rankingObj) {
     const columns = [
         { key: "position", label: "Pos", defaultDir: "asc" },
         { key: "name", label: "Jogador", defaultDir: "asc", colspan: 2 },
-        { key: "pointsPercentage", label: "Apr", defaultDir: "desc" },
+        { key: "elo", label: "Elo", defaultDir: "desc" },
         { key: "victories", label: "Vitórias", defaultDir: "desc" },
         { key: "podiums", label: "Pódios", defaultDir: "desc" },
         { key: "matches", label: "Partidas", defaultDir: "desc" },
@@ -98,9 +99,9 @@ function renderTable(rankingObj) {
             ${rows
                 .map(player => {
                     const avatar = getPrimaryAvatar(player.name);
-                    const aprCell = player.qualified
-                        ? `<strong>${player.roundedPercentage}%</strong>`
-                        : `<span class="unqualified-mark" title="Menos de 3 partidas (${player.matches}/3)">*</span>`;
+                    const eloCell = player.lastMatchIsPlacement
+                        ? `<strong title="Elo inicial na estreia (média dos oponentes: ${player.lastAvgOpponentElo})">${player.roundedElo}</strong>`
+                        : `<strong>${player.roundedElo}</strong>`;
 
                     return `
                         <tr class="player-row" data-player="${escapeHtml(player.name)}" tabindex="0" role="button" aria-label="Abrir perfil de ${escapeHtml(player.name)}">
@@ -112,7 +113,7 @@ function renderTable(rankingObj) {
                                 ${escapeHtml(player.name)}
                                 ${player.isActualLeader ? '<span class="crown-badge" title="Líder atual">★</span>' : ""}
                             </td>
-                            <td>${aprCell}</td>
+                            <td>${eloCell}</td>
                             <td>${player.victories}</td>
                             <td>${player.podiums}</td>
                             <td>${player.matches}</td>
@@ -138,10 +139,11 @@ function updateSummaryBar(matchCount, rankingObj) {
 }
 
 function renderAll() {
-    const { ranking, rankingHistory, matchCount } = computeRanking(processedMatches, {
+    const { ranking, rankingHistory, matchCount, matchEloById } = computeRanking(processedMatches, {
         season: state.season,
     });
     state.currentRanking = ranking;
+    state.matchEloById = matchEloById;
 
     elements.rankingHeading.textContent =
         state.season === "all" ? "Classificação Geral" : `Classificação — Temporada ${state.season}`;
@@ -150,6 +152,7 @@ function renderAll() {
     renderEvolutionChart(elements.evolutionChart, rankingHistory, ranking);
     renderMatchesList(elements.results, processedMatches, {
         season: state.season,
+        matchEloById,
     });
     updateSummaryBar(matchCount, ranking);
 }
@@ -157,27 +160,24 @@ function renderAll() {
 function openHelpModal() {
     const html = `
         <div class="help-content">
-            <p>A classificação do ranking geral é determinada pelo <strong>Aproveitamento</strong> total do jogador nas partidas disputadas.</p>
+            <p>A classificação é determinada pelo <strong>Rating Elo</strong> de cada jogador (base de referência <strong>1000</strong>, fator <strong>K = 60</strong> e escala <strong>400</strong>).</p>
             <div class="formula-box">
-                <p><strong>PO</strong> = Pontos Obtidos</p>
-                <p><strong>PMax</strong> = Pontos Máximos possíveis nas partidas jogadas</p>
-                <p class="formula-highlight">Aproveitamento = (PO / PMax) &times; 100%</p>
+                <p><strong>S</strong> = Resultado médio no confronto todos-contra-todos (1 vitória, 0,5 empate, 0 derrota)</p>
+                <p><strong>E</strong> = Expectativa média de vitória pré-partida</p>
+                <p class="formula-highlight">Estreia: Elo Inicial = Média dos Oponentes + K &times; (S &minus; 0,5)</p>
+                <p class="formula-highlight">Partidas seguintes: &Delta;Elo = K &times; (S &minus; E)</p>
             </div>
-            <p>O resultado é arredondado para o inteiro mais próximo. Em caso de empate, os critérios de desempate são aplicados na seguinte ordem: <strong>Vitórias</strong>, <strong>Pódios</strong> e <strong>Número de Partidas</strong>.</p>
-            <p>Para evitar distorções iniciais, no <strong>ranking geral</strong> o aproveitamento oficial e a qualificação exigem a participação em pelo menos <strong>3 partidas</strong> (jogadores abaixo disso aparecem marcados com <strong>*</strong>). Na visualização por <strong>temporada (ano)</strong>, todos os jogadores exibem seu aproveitamento sem essa exigência.</p>
-            <h3>Pontuação por Modo</h3>
             <ul class="rules-list">
-                <li><strong>Solo (6 jogadores):</strong> 10, 8, 6, 3, 2, 1</li>
-                <li><strong>Solo (5 jogadores):</strong> 8, 6, 3, 2, 1</li>
-                <li><strong>Solo (4 jogadores):</strong> 6, 3, 2, 1</li>
-                <li><strong>Solo (3 jogadores):</strong> 4, 2, 1</li>
-                <li><strong>4 Duplas:</strong> 6, 3, 2, 1 &bull; <strong>3 Duplas:</strong> 5, 3, 1 &bull; <strong>2 Duplas / 2 Trios:</strong> 3, 1</li>
+                <li><strong>Todos-contra-todos normalizado:</strong> cada entrada é comparada com todas as demais na partida, mantendo o impacto equilibrado entre jogos de 2 a 6 entradas.</li>
+                <li><strong>Partidas em equipe:</strong> em Duplas e Trios, a força da equipe é a <strong>média do Elo</strong> pré-partida dos integrantes.</li>
+                <li><strong>Desempate:</strong> Elo arredondado &rarr; Vitórias &rarr; Pódios &rarr; Número de Partidas &rarr; Nome.</li>
             </ul>
+            <p>Todos os jogadores entram diretamente na classificação desde a estreia. Nas visualizações por <strong>temporada (ano)</strong>, o Elo reinicia de forma independente a cada ano.</p>
         </div>
     `;
 
     openModal({
-        title: "Explicação da Pontuação",
+        title: "Explicação do Sistema Elo",
         bodyHtml: html,
         size: "md",
     });
@@ -213,7 +213,7 @@ function bindEvents() {
             openPlayerProfile(state.currentRanking[name], {
                 onOpenMatch: matchId => {
                     const match = processedMatches.find(m => m.id === matchId);
-                    openMatchModal(match);
+                    openMatchModal(match, state.matchEloById[matchId]);
                 },
             });
         }
@@ -228,7 +228,7 @@ function bindEvents() {
             openPlayerProfile(state.currentRanking[name], {
                 onOpenMatch: matchId => {
                     const match = processedMatches.find(m => m.id === matchId);
-                    openMatchModal(match);
+                    openMatchModal(match, state.matchEloById[matchId]);
                 },
             });
         }

@@ -5,14 +5,15 @@
 - Usar apenas **HTML5 nativo** (incluindo `<dialog>` para modais), **CSS moderno** (CSS Custom Properties em `styles.css`) e **ES Modules nativos** (`type="module"`). Não adicionar CDNs externas nem frameworks pesados.
 - Manter separação estrita entre:
   - **Dados:** `data/matches.js`, `data/players.js`
-  - **Lógica pura (sem mutar `matches` e sem acessar DOM):** `scripts/pointsFunc.js`, `scripts/processMatches.js`, `scripts/orderRanking.js`, `scripts/ranking.js`
+  - **Lógica pura (sem mutar `matches` e sem acessar DOM):** `scripts/elo.js`, `scripts/processMatches.js`, `scripts/orderRanking.js`, `scripts/ranking.js`
   - **Interface e visualização:** `app.js`, `scripts/ui.js`, `scripts/chart.js`, `scripts/profiles.js`, `scripts/lastResults.js`
 
 ## Regras de Negócio Invioláveis
 - **`BANNED_PLAYERS` nunca aparece na tela:** qualquer jogador listado em `BANNED_PLAYERS` (`data/players.js`) deve permanecer oculto em toda a interface — tabela de classificação, gráfico de evolução, confrontos diretos (*Head-to-Head*), parceiros de equipe, rótulo de vencedor e modal de detalhes da partida. A contagem total de jogadores e posições da partida original continua preservada para não distorcer a pontuação dos demais participantes.
 - **Sem modo X1:** ranking e partidas de X1 foram removidos intencionalmente do projeto. Não reintroduzir abas, scripts ou partidas X1 a menos que solicitado explicitamente.
-- **Qualificação no ranking:** no **ranking geral** (`season === "all"`), exige pelo menos **3 partidas** (`MIN_MATCHES_TO_QUALIFY = 3` em `scripts/orderRanking.js`); jogadores abaixo disso ficam abaixo dos qualificados e exibem `*` no aproveitamento. Nas visualizações por **temporada/ano** (`season !== "all"`), usa-se `minMatches = 1`, exibindo o aproveitamento sem `*`.
-- **Ordem de desempate:** Aproveitamento arredondado (`roundedPercentage`) → Vitórias → Pódios → Partidas → Nome (`pt-BR`). Nunca usar checks falsy (`if (a.podiums)`) em campos numéricos que podem ser `0`.
+- **Classificação no ranking:** com o sistema Elo, não há mínimo de partidas nem `*` — todos os jogadores entram diretamente no ranking desde a estreia. Nas visualizações por **temporada/ano** (`season !== "all"`), o Elo reinicia de forma independente a cada ano.
+- **Sistema de pontuação (Elo):** base `1000`, `K = 60`, escala `400`, comparação todos-contra-todos normalizada entre entradas e média pré-partida do time em partidas em equipe (`scripts/elo.js`). Na estreia do jogador, o Elo inicial é definido pelo desempenho frente à média pré-partida dos oponentes (`avgOpponentElo + K * (S - 0.5)`). `BANNED_PLAYERS` participam apenas internamente do cálculo para não distorcer médias, permanecendo ocultos na saída e na interface.
+- **Ordem de desempate:** Elo arredondado (`roundedElo`) → Vitórias → Pódios → Partidas → Nome (`pt-BR`). Nunca usar checks falsy (`if (a.podiums)`) em campos numéricos que podem ser `0`.
 - **Pódios:** contam apenas para posições `<= 3` em partidas **solo** (`!match.inTeam`) com `>= 3` jogadores. Partidas em equipe (`2 Duplas`, `3 Duplas`, `4 Duplas`, `2 Trios`) **não** contam pódio.
 
 ## Dados e Assets

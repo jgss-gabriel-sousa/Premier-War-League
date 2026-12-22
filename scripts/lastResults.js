@@ -1,13 +1,13 @@
 import { BANNED_PLAYERS } from "../data/players.js";
-import { pointsFunc } from "./pointsFunc.js";
-import { escapeHtml, openModal, renderArmyColorBadge } from "./ui.js";
+import { escapeHtml, formatEloDelta, openModal, renderArmyColorBadge } from "./ui.js";
 
 /**
  * Abre o modal com os detalhes completos de uma partida.
  * Jogadores em BANNED_PLAYERS nunca são exibidos na tela.
  * @param {object} match
+ * @param {Record<string, object>|null} matchElo
  */
-export function openMatchModal(match) {
+export function openMatchModal(match, matchElo = null) {
     if (!match) return;
 
     const imageHtml = match.img
@@ -25,16 +25,19 @@ export function openMatchModal(match) {
 
             const isWinner = entry.position === 1;
             const rowClass = isWinner ? ' class="match-result-winner"' : "";
-            const pts = pointsFunc(entry.position, match.numberOfPlayers, match.inTeamType);
 
             return visiblePlayers
                 .map((player, idx) => {
+                    const eloInfo = matchElo?.[player.name];
+                    const eloCell = eloInfo
+                        ? `<strong>${eloInfo.roundedAfter}</strong> ${formatEloDelta(eloInfo.roundedDelta, eloInfo.isPlacement, eloInfo.avgOpponentElo)}`
+                        : "—";
                     return `
                         <tr${rowClass}>
                             <td>${idx === 0 ? `${entry.position}º` : ""}</td>
                             <td><strong>${escapeHtml(player.name)}</strong></td>
                             <td>${renderArmyColorBadge(player.color)}</td>
-                            <td>${pts}</td>
+                            <td class="elo-history-cell">${eloCell}</td>
                             <td>${idx === 0 ? entry.territories : ""}</td>
                             <td>${idx === 0 ? Math.round(entry.troops) : ""}</td>
                         </tr>
@@ -62,7 +65,7 @@ export function openMatchModal(match) {
                             <th>Pos</th>
                             <th>Jogador</th>
                             <th>Cor</th>
-                            <th>Pontos</th>
+                            <th>Elo</th>
                             <th>Territórios</th>
                             <th>Tropas</th>
                         </tr>
@@ -85,7 +88,7 @@ export function openMatchModal(match) {
 /**
  * Renderiza a lista de partidas recentes filtrada por temporada.
  */
-export function renderMatchesList(container, processedMatches, { season = "all" } = {}) {
+export function renderMatchesList(container, processedMatches, { season = "all", matchEloById = {} } = {}) {
     if (!container) return;
 
     const filtered = processedMatches
@@ -134,7 +137,7 @@ export function renderMatchesList(container, processedMatches, { season = "all" 
         btn.addEventListener("click", () => {
             const id = Number(btn.dataset.matchId);
             const match = processedMatches.find(m => m.id === id);
-            openMatchModal(match);
+            openMatchModal(match, matchEloById[id]);
         });
     });
 }
