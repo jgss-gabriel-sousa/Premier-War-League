@@ -1,8 +1,8 @@
 export const MIN_MATCHES_TO_QUALIFY = 3;
 
-function comparePlayers(a, b) {
-    const aQualified = a.matches >= MIN_MATCHES_TO_QUALIFY;
-    const bQualified = b.matches >= MIN_MATCHES_TO_QUALIFY;
+function comparePlayers(a, b, minMatches = MIN_MATCHES_TO_QUALIFY) {
+    const aQualified = a.matches >= minMatches;
+    const bQualified = b.matches >= minMatches;
 
     if (aQualified !== bQualified) {
         return aQualified ? -1 : 1;
@@ -25,9 +25,9 @@ function comparePlayers(a, b) {
     return a.name.localeCompare(b.name, "pt-BR");
 }
 
-function isSameRankTier(a, b) {
-    const aQualified = a.matches >= MIN_MATCHES_TO_QUALIFY;
-    const bQualified = b.matches >= MIN_MATCHES_TO_QUALIFY;
+function isSameRankTier(a, b, minMatches = MIN_MATCHES_TO_QUALIFY) {
+    const aQualified = a.matches >= minMatches;
+    const bQualified = b.matches >= minMatches;
     if (aQualified !== bQualified) return false;
     if (!aQualified) {
         return a.victories === b.victories && a.podiums === b.podiums;
@@ -45,16 +45,16 @@ function isSameRankTier(a, b) {
  * @param {Record<string, object>} baseRanking
  * @returns {Record<string, object>}
  */
-export function orderRanking(baseRanking) {
+export function orderRanking(baseRanking, { minMatches = MIN_MATCHES_TO_QUALIFY } = {}) {
     const entries = Object.values(baseRanking).map(player => ({ ...player }));
 
-    entries.sort(comparePlayers);
+    entries.sort((a, b) => comparePlayers(a, b, minMatches));
 
     const ordered = {};
     let currentPosition = 1;
 
     entries.forEach((player, index) => {
-        if (index > 0 && !isSameRankTier(player, entries[index - 1])) {
+        if (index > 0 && !isSameRankTier(player, entries[index - 1], minMatches)) {
             currentPosition = index + 1;
         }
         ordered[player.name] = {

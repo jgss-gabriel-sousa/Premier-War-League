@@ -61,7 +61,7 @@ function computeLeaderTime(rankingHistory, nowTimestamp = Date.now()) {
             }
         }
 
-        const ordered = orderRanking(snapshot.rank, "standard");
+        const ordered = orderRanking(snapshot.rank, { minMatches: MIN_MATCHES_TO_QUALIFY });
         const qualifiedPlayers = Object.values(ordered).filter(p => p.qualified);
         const pool = qualifiedPlayers.length > 0 ? qualifiedPlayers : Object.values(ordered);
         const topPosition = pool.length > 0 ? Math.min(...pool.map(p => p.position)) : null;
@@ -96,6 +96,7 @@ function computeLeaderTime(rankingHistory, nowTimestamp = Date.now()) {
 export function computeRanking(processedMatches, { season = "all", nowTimestamp = Date.now() } = {}) {
     const ranking = {};
     const rankingHistory = [];
+    const minMatches = season === "all" ? MIN_MATCHES_TO_QUALIFY : 1;
 
     const filteredMatches = processedMatches.filter(match => {
         if (season !== "all" && match.season !== season) return false;
@@ -124,7 +125,7 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
                 player.pointsPercentage = player.maxPts > 0 ? (player.pts / player.maxPts) * 100 : 0;
                 player.roundedPercentage = Math.round(player.pointsPercentage);
                 player.matches += 1;
-                player.qualified = player.matches >= MIN_MATCHES_TO_QUALIFY;
+                player.qualified = player.matches >= minMatches;
                 player.positionsHistory.push(entry.position);
                 player.colorsHistory.push(pInfo.color);
                 player.totalTerritories += entry.territories;
@@ -207,7 +208,7 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
         }
 
         const snapRank = snapshotForHistory(ranking);
-        const orderedSnap = orderRanking(snapRank, "standard");
+        const orderedSnap = orderRanking(snapRank, { minMatches });
 
         rankingHistory.push({
             matchId: match.id,
@@ -229,7 +230,7 @@ export function computeRanking(processedMatches, { season = "all", nowTimestamp 
         }
     }
 
-    const orderedRanking = orderRanking(ranking, "standard");
+    const orderedRanking = orderRanking(ranking, { minMatches });
 
     return {
         ranking: orderedRanking,

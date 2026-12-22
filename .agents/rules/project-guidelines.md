@@ -11,7 +11,7 @@
 ## Regras de Negócio Invioláveis
 - **`BANNED_PLAYERS` nunca aparece na tela:** qualquer jogador listado em `BANNED_PLAYERS` (`data/players.js`) deve permanecer oculto em toda a interface — tabela de classificação, gráfico de evolução, confrontos diretos (*Head-to-Head*), parceiros de equipe, rótulo de vencedor e modal de detalhes da partida. A contagem total de jogadores e posições da partida original continua preservada para não distorcer a pontuação dos demais participantes.
 - **Sem modo X1:** ranking e partidas de X1 foram removidos intencionalmente do projeto. Não reintroduzir abas, scripts ou partidas X1 a menos que solicitado explicitamente.
-- **Qualificação no ranking:** exige pelo menos **3 partidas** (`MIN_MATCHES_TO_QUALIFY = 3` em `scripts/orderRanking.js`). Jogadores abaixo disso ficam abaixo dos qualificados e exibem `*` no aproveitamento.
+- **Qualificação no ranking:** no **ranking geral** (`season === "all"`), exige pelo menos **3 partidas** (`MIN_MATCHES_TO_QUALIFY = 3` em `scripts/orderRanking.js`); jogadores abaixo disso ficam abaixo dos qualificados e exibem `*` no aproveitamento. Nas visualizações por **temporada/ano** (`season !== "all"`), usa-se `minMatches = 1`, exibindo o aproveitamento sem `*`.
 - **Ordem de desempate:** Aproveitamento arredondado (`roundedPercentage`) → Vitórias → Pódios → Partidas → Nome (`pt-BR`). Nunca usar checks falsy (`if (a.podiums)`) em campos numéricos que podem ser `0`.
 - **Pódios:** contam apenas para posições `<= 3` em partidas **solo** (`!match.inTeam`) com `>= 3` jogadores. Partidas em equipe (`2 Duplas`, `3 Duplas`, `4 Duplas`, `2 Trios`) **não** contam pódio.
 

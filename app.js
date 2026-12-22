@@ -164,7 +164,7 @@ function openHelpModal() {
                 <p class="formula-highlight">Aproveitamento = (PO / PMax) &times; 100%</p>
             </div>
             <p>O resultado é arredondado para o inteiro mais próximo. Em caso de empate, os critérios de desempate são aplicados na seguinte ordem: <strong>Vitórias</strong>, <strong>Pódios</strong> e <strong>Número de Partidas</strong>.</p>
-            <p>Para evitar distorções iniciais, o aproveitamento oficial e a qualificação no ranking exigem a participação em pelo menos <strong>3 partidas</strong> (jogadores abaixo disso aparecem marcados com <strong>*</strong>).</p>
+            <p>Para evitar distorções iniciais, no <strong>ranking geral</strong> o aproveitamento oficial e a qualificação exigem a participação em pelo menos <strong>3 partidas</strong> (jogadores abaixo disso aparecem marcados com <strong>*</strong>). Na visualização por <strong>temporada (ano)</strong>, todos os jogadores exibem seu aproveitamento sem essa exigência.</p>
             <h3>Pontuação por Modo</h3>
             <ul class="rules-list">
                 <li><strong>Solo (6 jogadores):</strong> 10, 8, 6, 3, 2, 1</li>

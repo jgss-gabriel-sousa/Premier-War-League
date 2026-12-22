@@ -90,6 +90,13 @@ assert.equal(orderedMock.B.position, 1);
 assert.equal(orderedMock.A.position, 2);
 assert.equal(orderedMock.C.position, 3);
 
+// 5b. Teste de ordenação sem mínimo de partidas (visualização por temporada/ano)
+const orderedMockSeason = orderRanking(mockRank, { minMatches: 1 });
+assert.deepEqual(Object.keys(orderedMockSeason), ["C", "B", "A"]);
+assert.equal(orderedMockSeason.C.position, 1);
+assert.equal(orderedMockSeason.B.position, 2);
+assert.equal(orderedMockSeason.A.position, 3);
+
 // 6. Testes do ranking geral completo e garantia de BANNED_PLAYERS ocultos
 const { ranking, rankingHistory } = computeRanking(processed, {
     nowTimestamp: new Date("2026-11-24T00:00:00Z").getTime(),
@@ -103,5 +110,38 @@ for (const banned of BANNED_PLAYERS) {
     }
 }
 assert.ok(rankingHistory.length > 0, "Histórico do ranking deve ser gerado");
+
+// 7. Regra de qualificação: ranking geral exige >= 3 partidas; temporadas anuais não
+const allPlayers = Object.values(ranking);
+const underThreeAll = allPlayers.filter(p => p.matches < 3);
+assert.ok(underThreeAll.length > 0, "Dataset deve conter jogadores com menos de 3 partidas no geral");
+for (const player of allPlayers) {
+    assert.equal(
+        player.qualified,
+        player.matches >= 3,
+        `No ranking geral, ${player.name} (${player.matches} partidas) deveria ter qualified=${player.matches >= 3}`
+    );
+}
+
+for (const year of ["2023", "2024", "2025", "2026"]) {
+    const { ranking: seasonRanking } = computeRanking(processed, { season: year });
+    const seasonPlayers = Object.values(seasonRanking);
+    assert.ok(seasonPlayers.length > 0, `Temporada ${year} deve ter jogadores`);
+    for (const player of seasonPlayers) {
+        assert.equal(
+            player.qualified,
+            true,
+            `Na temporada ${year}, ${player.name} (${player.matches} partidas) deve estar qualificado (sem asterisco)`
+        );
+    }
+    if (year === "2026") {
+        assert.equal(seasonRanking.Mateus?.position, 1, "Em 2026, Mateus (88%) deve estar em 1º");
+        assert.ok(seasonRanking.Mateus.position < seasonRanking.Bilu.position, "Em 2026, Mateus (88%) deve ficar à frente de Bilu (75%)");
+    }
+    if (year === "2025") {
+        assert.equal(seasonRanking.Bruno?.position, 1, "Em 2025, Bruno (100%) deve estar em 1º");
+        assert.ok(seasonRanking.Bruno.position < seasonRanking.Coxinha.position, "Em 2025, Bruno (100%) deve ficar à frente de Coxinha (69%)");
+    }
+}
 
 console.log(`Sucesso! ${processed.length} partidas e ${Object.keys(ranking).length} jogadores validados.`);
