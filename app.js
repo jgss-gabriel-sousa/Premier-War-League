@@ -183,6 +183,20 @@ function openHelpModal() {
     });
 }
 
+function openProfileByName(name) {
+    const player = state.currentRanking[name];
+    if (!player) return;
+    openPlayerProfile(player, {
+        onOpenMatch: matchId => {
+            const match = processedMatches.find(m => m.id === matchId);
+            openMatchModal(match, state.matchEloById[matchId], {
+                onBack: () => openProfileByName(name),
+                backLabel: player.name,
+            });
+        },
+    });
+}
+
 function bindEvents() {
     elements.seasonFilter.addEventListener("change", e => {
         state.season = e.target.value;
@@ -209,13 +223,7 @@ function bindEvents() {
 
         const playerRow = event.target.closest(".player-row");
         if (playerRow) {
-            const name = playerRow.dataset.player;
-            openPlayerProfile(state.currentRanking[name], {
-                onOpenMatch: matchId => {
-                    const match = processedMatches.find(m => m.id === matchId);
-                    openMatchModal(match, state.matchEloById[matchId]);
-                },
-            });
+            openProfileByName(playerRow.dataset.player);
         }
     });
 
@@ -224,13 +232,7 @@ function bindEvents() {
         const playerRow = event.target.closest(".player-row");
         if (playerRow) {
             event.preventDefault();
-            const name = playerRow.dataset.player;
-            openPlayerProfile(state.currentRanking[name], {
-                onOpenMatch: matchId => {
-                    const match = processedMatches.find(m => m.id === matchId);
-                    openMatchModal(match, state.matchEloById[matchId]);
-                },
-            });
+            openProfileByName(playerRow.dataset.player);
         }
     });
 }

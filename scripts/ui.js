@@ -78,13 +78,21 @@ function ensureDialog() {
     return dialogEl;
 }
 
-export function openModal({ title, bodyHtml, size = "md", onRender }) {
+export function openModal({ title, bodyHtml, size = "md", onRender, onBack = null, backLabel = "Voltar" }) {
     const dialog = ensureDialog();
+    const backBtnHtml =
+        typeof onBack === "function"
+            ? `<button type="button" class="modal-back" aria-label="Voltar para ${escapeHtml(backLabel)}" title="Voltar para ${escapeHtml(backLabel)}">&#8592; ${escapeHtml(backLabel)}</button>`
+            : "";
+
     dialog.className = `app-modal app-modal--${size}`;
     dialog.innerHTML = `
         <div class="modal-surface">
             <header class="modal-header">
-                <h2 class="modal-title">${escapeHtml(title)}</h2>
+                <div class="modal-header-left">
+                    ${backBtnHtml}
+                    <h2 class="modal-title">${escapeHtml(title)}</h2>
+                </div>
                 <button type="button" class="modal-close" aria-label="Fechar janela">&times;</button>
             </header>
             <div class="modal-body">${bodyHtml}</div>
@@ -92,6 +100,9 @@ export function openModal({ title, bodyHtml, size = "md", onRender }) {
     `;
 
     dialog.querySelector(".modal-close").addEventListener("click", () => dialog.close());
+    if (typeof onBack === "function") {
+        dialog.querySelector(".modal-back").addEventListener("click", onBack);
+    }
 
     if (!dialog.open) {
         dialog.showModal();

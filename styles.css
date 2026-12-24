@@ -637,6 +637,39 @@ tbody td {
     color: #ffffff;
 }
 
+.modal-header-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
+}
+
+.modal-back {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+
+.modal-back:hover,
+.modal-back:focus-visible {
+    border-color: var(--pl-accent);
+    background: rgba(255, 255, 255, 0.26);
+    outline: none;
+}
+
 .modal-title {
     margin: 0;
     font-size: 1.35rem;
@@ -653,6 +686,7 @@ tbody td {
     font-size: 1.5rem;
     line-height: 1;
     cursor: pointer;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;

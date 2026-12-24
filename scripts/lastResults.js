@@ -6,8 +6,9 @@ import { escapeHtml, formatEloDelta, openModal, renderArmyColorBadge } from "./u
  * Jogadores em BANNED_PLAYERS nunca são exibidos na tela.
  * @param {object} match
  * @param {Record<string, object>|null} matchElo
+ * @param {{ onBack?: (() => void)|null, backLabel?: string }} options
  */
-export function openMatchModal(match, matchElo = null) {
+export function openMatchModal(match, matchElo = null, { onBack = null, backLabel = "Voltar" } = {}) {
     if (!match) return;
 
     const imageHtml = match.img
@@ -82,6 +83,8 @@ export function openMatchModal(match, matchElo = null) {
         title: match.title,
         bodyHtml,
         size: "md",
+        onBack,
+        backLabel,
     });
 }
 
