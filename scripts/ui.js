@@ -107,3 +107,93 @@ export function closeModal() {
         dialogEl.close();
     }
 }
+
+let lightboxEl = null;
+
+function ensureLightboxDialog() {
+    if (lightboxEl) return lightboxEl;
+    lightboxEl = document.querySelector("#photo-lightbox");
+    if (!lightboxEl) {
+        lightboxEl = document.createElement("dialog");
+        lightboxEl.id = "photo-lightbox";
+        lightboxEl.className = "photo-lightbox";
+        document.body.appendChild(lightboxEl);
+    }
+
+    lightboxEl.addEventListener("click", event => {
+        if (event.target === lightboxEl || event.target.classList.contains("lightbox-stage")) {
+            lightboxEl.close();
+        }
+    });
+
+    return lightboxEl;
+}
+
+/**
+ * Abre uma imagem (ou galeria) ampliada em um lightbox nativo (<dialog>).
+ * @param {{ images?: string[], startIndex?: number, title?: string }} options
+ */
+export function openImageLightbox({ images = [], startIndex = 0, title = "" } = {}) {
+    if (!images || images.length === 0) return;
+
+    const lightbox = ensureLightboxDialog();
+    let currentIndex = Math.max(0, Math.min(startIndex, images.length - 1));
+    const hasMany = images.length > 1;
+
+    const getCaption = idx => (hasMany ? `${title} • ${idx + 1} / ${images.length}` : title);
+
+    lightbox.setAttribute("aria-label", title ? `Foto ampliada de ${title}` : "Foto ampliada");
+    lightbox.innerHTML = `
+        <div class="lightbox-stage">
+            <button type="button" class="lightbox-close" aria-label="Fechar imagem ampliada">&times;</button>
+            ${hasMany ? '<button type="button" class="lightbox-nav prev" aria-label="Foto anterior">&#8249;</button>' : ""}
+            <figure class="lightbox-figure">
+                <img class="lightbox-img" src="${escapeHtml(images[currentIndex])}" alt="${escapeHtml(getCaption(currentIndex))}">
+                ${title ? `<figcaption class="lightbox-caption">${escapeHtml(getCaption(currentIndex))}</figcaption>` : ""}
+            </figure>
+            ${hasMany ? '<button type="button" class="lightbox-nav next" aria-label="Próxima foto">&#8250;</button>' : ""}
+        </div>
+    `;
+
+    const imgEl = lightbox.querySelector(".lightbox-img");
+    const captionEl = lightbox.querySelector(".lightbox-caption");
+
+    const update = () => {
+        const caption = getCaption(currentIndex);
+        imgEl.src = images[currentIndex];
+        imgEl.alt = caption;
+        if (captionEl) captionEl.textContent = caption;
+    };
+
+    const goPrev = () => {
+        currentIndex = (currentIndex - 1 + images.length) % images.length;
+        update();
+    };
+
+    const goNext = () => {
+        currentIndex = (currentIndex + 1) % images.length;
+        update();
+    };
+
+    lightbox.querySelector(".lightbox-close").addEventListener("click", () => lightbox.close());
+
+    if (hasMany) {
+        lightbox.querySelector(".lightbox-nav.prev").addEventListener("click", goPrev);
+        lightbox.querySelector(".lightbox-nav.next").addEventListener("click", goNext);
+    }
+
+    lightbox.onkeydown = event => {
+        if (!hasMany) return;
+        if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            goPrev();
+        } else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            goNext();
+        }
+    };
+
+    if (!lightbox.open) {
+        lightbox.showModal();
+    }
+}

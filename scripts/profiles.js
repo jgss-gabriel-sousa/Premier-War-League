@@ -1,6 +1,6 @@
 import { getFallbackAvatarDataUri, getPlayerPhotos } from "../data/players.js";
 import { buildPlayerEvolutionChartHtml } from "./chart.js";
-import { escapeHtml, formatEloDelta, openModal, renderArmyColorBadge, renderFormBadges } from "./ui.js";
+import { escapeHtml, formatEloDelta, openImageLightbox, openModal, renderArmyColorBadge, renderFormBadges } from "./ui.js";
 
 function computeFavoriteColor(colorsHistory) {
     if (!colorsHistory || colorsHistory.length === 0) return { colors: [], count: 0 };
@@ -177,6 +177,7 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
 
     const photos = getPlayerPhotos(player.name);
     const fallbackAvatar = getFallbackAvatarDataUri(player.name);
+    const lightboxImages = photos.length > 0 ? photos : [fallbackAvatar];
 
     let mediaHtml;
     if (photos.length > 1) {
@@ -186,7 +187,7 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
                     ${photos
                         .map(
                             (src, idx) =>
-                                `<img src="${escapeHtml(src)}" alt="Foto ${idx + 1} de ${escapeHtml(player.name)}" class="carousel-item" loading="lazy">`
+                                `<img src="${escapeHtml(src)}" alt="Foto ${idx + 1} de ${escapeHtml(player.name)}" class="carousel-item" data-photo-index="${idx}" tabindex="0" role="button" title="Clique para ampliar" aria-label="Ampliar foto ${idx + 1} de ${escapeHtml(player.name)}" loading="lazy">`
                         )
                         .join("")}
                 </div>
@@ -199,7 +200,7 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
         `;
     } else {
         const singleSrc = photos[0] ?? fallbackAvatar;
-        mediaHtml = `<img class="profile-photo" src="${escapeHtml(singleSrc)}" alt="Foto de ${escapeHtml(player.name)}" loading="lazy">`;
+        mediaHtml = `<img class="profile-photo" src="${escapeHtml(singleSrc)}" alt="Foto de ${escapeHtml(player.name)}" data-photo-index="0" tabindex="0" role="button" title="Clique para ampliar" aria-label="Ampliar foto de ${escapeHtml(player.name)}" loading="lazy">`;
     }
 
     const bodyHtml = `
@@ -292,6 +293,24 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
                     update();
                 });
             }
+
+            dialog.querySelectorAll(".profile-photo, .carousel-item").forEach(img => {
+                const open = () => {
+                    const startIndex = Number(img.getAttribute("data-photo-index") ?? 0);
+                    openImageLightbox({
+                        images: lightboxImages,
+                        startIndex,
+                        title: player.name,
+                    });
+                };
+                img.addEventListener("click", open);
+                img.addEventListener("keydown", e => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        open();
+                    }
+                });
+            });
 
             if (typeof onOpenMatch === "function") {
                 dialog.querySelectorAll("[data-open-match]").forEach(row => {
