@@ -1,4 +1,5 @@
 import { getFallbackAvatarDataUri, getPlayerPhotos } from "../data/players.js";
+import { buildPlayerEvolutionChartHtml } from "./chart.js";
 import { escapeHtml, formatEloDelta, openModal, renderArmyColorBadge, renderFormBadges } from "./ui.js";
 
 function computeFavoriteColor(colorsHistory) {
@@ -28,6 +29,25 @@ function getTopTeammate(teammates) {
     if (entries.length === 0) return null;
     entries.sort((a, b) => b[1] - a[1]);
     return { name: entries[0][0], count: entries[0][1] };
+}
+
+function renderPlayerEvolutionSection(player) {
+    const hasChart = (player?.matchLog?.length ?? 0) >= 2;
+    const hint = hasChart
+        ? `<span class="hint-text">Mín: ${player.lowestElo} &bull; Máx: ${player.peakElo} &bull; Clique em um ponto para abrir a partida</span>`
+        : "";
+
+    return `
+        <section class="profile-section">
+            <div class="profile-section-header">
+                <h3>Evolução do Elo</h3>
+                ${hint}
+            </div>
+            <div class="profile-chart-box">
+                ${buildPlayerEvolutionChartHtml(player)}
+            </div>
+        </section>
+    `;
 }
 
 function renderHeadToHead(headToHead) {
@@ -239,6 +259,7 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
                 </div>
             </div>
 
+            ${renderPlayerEvolutionSection(player)}
             ${renderHeadToHead(player.headToHead)}
             ${renderMatchHistory(player.matchLog)}
         </div>
@@ -274,7 +295,7 @@ export function openPlayerProfile(player, { onOpenMatch } = {}) {
 
             if (typeof onOpenMatch === "function") {
                 dialog.querySelectorAll("[data-open-match]").forEach(row => {
-                    const trigger = () => onOpenMatch(Number(row.dataset.openMatch));
+                    const trigger = () => onOpenMatch(Number(row.getAttribute("data-open-match")));
                     row.addEventListener("click", trigger);
                     row.addEventListener("keydown", e => {
                         if (e.key === "Enter" || e.key === " ") {

@@ -898,6 +898,39 @@ tbody td {
     color: var(--pl-purple);
 }
 
+.profile-section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+}
+
+.profile-section-header h3 {
+    margin: 0;
+}
+
+.profile-chart-box {
+    padding: 0.75rem 0.85rem 0.5rem;
+    border: 1px solid var(--pl-border);
+    border-radius: var(--radius-sm);
+    background: #fcfafd;
+}
+
+.profile-chart-svg {
+    min-width: 420px;
+}
+
+.chart-empty--compact {
+    padding: 0.85rem 0.5rem;
+}
+
+.chart-empty--compact p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
 .mini-table th {
     font-size: 0.8rem;
     padding: 0.5rem;

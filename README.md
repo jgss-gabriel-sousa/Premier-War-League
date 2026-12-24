@@ -7,7 +7,7 @@ Site estático para acompanhamento do ranking, estatísticas, evolução e hist�
 - **Classificação Geral** com filtro por Temporada (Ano) e **ordenação clicável** por qualquer coluna da tabela.
 - **Forma Recente** (últimas 5 partidas: Vitória, Pódio ou Derrota) direto na tabela.
 - **Gráfico de Evolução do Elo** em SVG interativo, permitindo filtrar jogadores.
-- **Perfil Detalhado do Jogador** com carrossel de fotos, rating Elo (atual, pico e estreia), posição média, cor mais usada, tempo na liderança, confronto direto (*Head-to-Head*) e histórico clicável de partidas.
+- **Perfil Detalhado do Jogador** com carrossel de fotos, rating Elo (atual, pico e estreia), gráfico de evolução individual, posição média, cor mais usada, tempo na liderança, confronto direto (*Head-to-Head*) e histórico clicável de partidas.
 - **Zero dependências externas** (HTML5 `<dialog>`, ES Modules nativos, CSS moderno e SVG puro).
 
 ## Regras de Pontuação (Sistema Elo)

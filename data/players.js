@@ -8,7 +8,9 @@ export const PLAYER_PHOTOS = {
     Divinha: ["Divinha.webp"],
     Giovanna: ["Giovanna.webp"],
     Itonga: ["Itonga.webp"],
+    Lívia: ["Lívia.webp"],
     Luiz: ["Luiz.webp"],
+    Mateus: ["Mateus.webp"],
     Myllena: ["Myllena.webp"],
     Ravena: ["Ravena.webp"],
 };
@@ -25,7 +27,7 @@ export const ARMY_COLORS = {
 export function getPlayerPhotos(name) {
     const files = PLAYER_PHOTOS[name];
     if (!files || files.length === 0) return [];
-    return files.map(file => `./data/img/players/${file}`);
+    return files.map(file => `./data/img/players/${encodeURIComponent(file)}`);
 }
 
 export function getFallbackAvatarDataUri(name) {
