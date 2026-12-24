@@ -1,6 +1,7 @@
 export const BASE_ELO = 1000;
 export const ELO_K_FACTOR = 60;
 export const ELO_SCALE = 400;
+export const ELO_EXP_ALPHA = 1.5;
 
 /**
  * Probabilidade esperada de vitória do jogador/equipe A sobre B.
@@ -13,20 +14,39 @@ export function expectedScore(ratingA, ratingB) {
 }
 
 /**
- * Resultado real no confronto direto entre duas entradas.
- * @param {number} posA
- * @param {number} posB
- * @returns {number} 1 (vitória), 0.5 (empate) ou 0 (derrota)
+ * Calcula a pontuação real S de cada entrada usando curva exponencial soma-zero
+ * (valorizando mais o topo da tabela). Em partidas de 2 entradas, equivale ao
+ * Elo 1v1 clássico (1 para vitória, 0.5 para empate, 0 para derrota).
+ * @param {Array<{ position: number }>} matchRanking
+ * @param {number} alpha
+ * @returns {number[]}
  */
-export function actualPairwiseScore(posA, posB) {
-    if (posA < posB) return 1;
-    if (posA > posB) return 0;
-    return 0.5;
+export function computeMatchScores(matchRanking, alpha = ELO_EXP_ALPHA) {
+    const N = matchRanking.length;
+    if (N < 2) return [];
+
+    const slotWeights = Array.from({ length: N }, (_, idx) =>
+        alpha === 1 ? N - 1 - idx : alpha ** (N - 1 - idx) - 1
+    );
+    const totalWeight = slotWeights.reduce((acc, w) => acc + w, 0);
+
+    const slotsByPos = {};
+    matchRanking.forEach((entry, idx) => {
+        if (!slotsByPos[entry.position]) slotsByPos[entry.position] = [];
+        slotsByPos[entry.position].push(idx);
+    });
+
+    return matchRanking.map(entry => {
+        const slots = slotsByPos[entry.position];
+        const avgWeight = slots.reduce((acc, idx) => acc + slotWeights[idx], 0) / slots.length;
+        return (avgWeight / totalWeight) * (N / 2);
+    });
 }
 
 /**
  * Calcula a atualização de Elo de todos os jogadores de uma partida usando:
- * - comparação todos-contra-todos normalizada entre as entradas;
+ * - pontuação exponencial soma-zero (alpha = 1.5), valorizando vitórias no topo;
+ * - expectativa média todos-contra-todos entre as entradas;
  * - média pré-partida dos integrantes em entradas de equipe;
  * - Elo inicial na estreia baseado no desempenho vs. média dos oponentes.
  *
@@ -62,21 +82,20 @@ export function calculateMatchElo(matchRanking, currentRatings = {}, matchCounts
         return sum / entry.players.length;
     });
 
+    const matchScores = computeMatchScores(matchRanking);
     const results = {};
 
     for (let i = 0; i < N; i++) {
-        let sumActual = 0;
         let sumExpected = 0;
         let sumOppElo = 0;
 
         for (let j = 0; j < N; j++) {
             if (i === j) continue;
-            sumActual += actualPairwiseScore(matchRanking[i].position, matchRanking[j].position);
             sumExpected += expectedScore(entryRatings[i], entryRatings[j]);
             sumOppElo += entryRatings[j];
         }
 
-        const avgActual = sumActual / (N - 1);
+        const avgActual = matchScores[i];
         const avgExpected = sumExpected / (N - 1);
         const avgOpponentElo = sumOppElo / (N - 1);
         const standardDelta = ELO_K_FACTOR * (avgActual - avgExpected);

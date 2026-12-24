@@ -160,15 +160,15 @@ function renderAll() {
 function openHelpModal() {
     const html = `
         <div class="help-content">
-            <p>A classificação é determinada pelo <strong>Rating Elo</strong> de cada jogador (base de referência <strong>1000</strong>, fator <strong>K = 60</strong> e escala <strong>400</strong>).</p>
+            <p>A classificação é determinada pelo <strong>Rating Elo</strong> de cada jogador (base de referência <strong>1000</strong>, fator <strong>K = 60</strong>, escala <strong>400</strong> e curva exponencial <strong>&alpha; = 1,5</strong> soma zero).</p>
             <div class="formula-box">
-                <p><strong>S</strong> = Resultado médio no confronto todos-contra-todos (1 vitória, 0,5 empate, 0 derrota)</p>
-                <p><strong>E</strong> = Expectativa média de vitória pré-partida</p>
+                <p><strong>S</strong> = Pontuação normalizada pela posição na curva exponencial (&alpha; = 1,5), valorizando mais o 1º lugar sem inflação de pontos</p>
+                <p><strong>E</strong> = Expectativa média de vitória pré-partida (todos-contra-todos)</p>
                 <p class="formula-highlight">Estreia: Elo Inicial = Média dos Oponentes + K &times; (S &minus; 0,5)</p>
                 <p class="formula-highlight">Partidas seguintes: &Delta;Elo = K &times; (S &minus; E)</p>
             </div>
             <ul class="rules-list">
-                <li><strong>Todos-contra-todos normalizado:</strong> cada entrada é comparada com todas as demais na partida, mantendo o impacto equilibrado entre jogos de 2 a 6 entradas.</li>
+                <li><strong>Curva exponencial soma zero (&alpha; = 1,5):</strong> recompensar o topo da tabela tem mais peso do que diferenças nas posições inferiores; em jogos de 2 equipes equivale ao Elo 1v1 clássico.</li>
                 <li><strong>Partidas em equipe:</strong> em Duplas e Trios, a força da equipe é a <strong>média do Elo</strong> pré-partida dos integrantes.</li>
                 <li><strong>Desempate:</strong> Elo arredondado &rarr; Vitórias &rarr; Pódios &rarr; Número de Partidas &rarr; Nome.</li>
             </ul>

@@ -12,9 +12,9 @@ Site estático para acompanhamento do ranking, estatísticas, evolução e hist�
 
 ## Regras de Pontuação (Sistema Elo)
 
-O ranking é ordenado pelo **Rating Elo** de cada jogador (referência inicial `1000`, fator `K = 60`, escala `400`):
+O ranking é ordenado pelo **Rating Elo** de cada jogador (referência inicial `1000`, fator `K = 60`, escala `400`, curva exponencial `α = 1,5` soma zero):
 
-- **Todos-contra-todos normalizado:** cada entrada é comparada com todas as demais (`1` vitória, `0,5` empate, `0` derrota). Em partidas em equipe (`Duplas` / `Trios`), usa-se a **média pré-partida** dos integrantes.
+- **Curva exponencial soma zero (`α = 1,5`):** valoriza mais o 1º lugar do que diferenças nas posições inferiores, mantendo soma zero e equivalência ao Elo 1v1 clássico em partidas de 2 equipes. Em equipes (`Duplas` / `Trios`), usa-se a **média pré-partida** dos integrantes.
 - **Elo inicial (estreia):** definido pelo desempenho na 1ª partida frente à média pré-partida dos oponentes:
   $$\text{Elo}_{\text{inicial}} = \overline{\text{Elo}}_{\text{oponentes}} + K \cdot (S - 0{,}5)$$
 - **Atualização (partidas seguintes):**
